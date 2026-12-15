@@ -1,0 +1,5 @@
+{
+  "name": "hekob",
+  "version": "0.1.0",
+  "description": "hekob: compact env utility for dotenv lint (typescript)"
+}
