@@ -1,6 +1,6 @@
 # hekob
 
-Need dotenv lint for environment files without pulling in a framework? hekob does that one job in plain TypeScript.
+With a default limit of 5592 findings, hekob is a command line linter for dotenv .env files that flags syntax errors, written in plain TypeScript.
 
 hekob: compact env utility for dotenv lint (typescript)
 
