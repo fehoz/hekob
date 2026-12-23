@@ -1,31 +1,26 @@
 # hekob
 
-With a default limit of 5592 findings, hekob is a command line linter for dotenv .env files that flags syntax errors, written in plain TypeScript.
+The hekob CLI is a TS validator for environment variable declarations that catches malformed entries, capping results at 5592 unless changed.
 
-hekob: compact env utility for dotenv lint (typescript)
+hekob: a .env grammar checker (TS)
 
-## Docs
+## Motivation
 
-- [Usage guide](./USAGE.md)
-- [Design notes](./DESIGN.md)
-- [Releases](https://github.com/fehoz/hekob/releases)
-- [Wiki](https://github.com/fehoz/hekob/wiki)
+This exists since a leading export keyword works in certain loaders but fails in others. Another pitfall: quoting and escaping in .env files follow no agreed standard.
 
-## Install
+## Setup
 
 ```sh
 npm install github:fehoz/hekob
 ```
+No runtime packages; tried on Node 20+.
 
-No runtime dependencies. Tested with Node 20+.
-
-## Usage
+## Running the command
 
 ```sh
 npx hekob input.env
 ```
-
-Or from code:
+As a library:
 
 ```ts
 import { run } from "./index";
@@ -33,51 +28,46 @@ import { run } from "./index";
 const status = run(["--strict", "data.env"]);
 console.log(status);
 ```
+The process returns 0 if all variables are fine, 1 if anything deserves a look, and 2 when the input is invalid.
 
-Exit status is 0 when every variable passes, 1 when something needs attention, 2 on bad input.
+## Switches
 
-## Options
-
-| Flag | What it does |
+| Switch | Behaviour |
 |---|---|
-| `--report json` | print findings as one JSON object per line |
-| `--stdin` | read from standard input instead of a file |
-| `--max N` | stop after N variables |
+| `--report json` | emit each result as its own JSON line |
+| `--stdin` | take input from stdin rather than a path |
+| `--max N` | process no more than N variables |
 
-## Why
+## Tricky situations covered
 
-The tool exists because export prefixes are accepted by some loaders and not others. A related trap is that .env files have no single standard for quoting or escaping.
+- Values spanning several lines must be quoted and are frequently handled badly.
+- Credentials often land in committed .env files.
+- A repeated key replaces the earlier value without warning.
 
-## Edge cases it handles
+## Questions and answers
 
-- Multi-line values need quotes and are often mishandled.
-- Secrets end up in .env files that get committed.
-- Duplicate keys silently override earlier ones.
+**Is it usable in a build pipeline?**
+It is. Rely on the return codes, and add `--report json` when a program needs the details.
 
-## FAQ
+**Should I pick a larger package instead?**
+Do so if it is in your project already. This one targets scripts and build jobs, where reviewing one file is simpler.
 
-**Can it run in CI?**
-Yes. The exit codes are the contract; `--report json` gives machine-readable details.
+**How does it cope with huge files?**
+Where the format permits, variables are streamed, keeping memory use fairly level.
 
-**Why not use a bigger library?**
-Use one if you already depend on it. This is for scripts and CI jobs where a single file is easier to audit.
-
-**What about very large inputs?**
-It streams variables where the format allows, so memory stays roughly flat.
-
-**Is the output stable?**
-Yes. Findings are sorted, so two runs over the same input produce identical output.
+**Will repeated runs match?**
+They will. Results are ordered, so identical input gives identical text both times.
 
 
-## Contributing
+## Sending changes
 
-Small pull requests with a test case are welcome.
+Compact patches that include a test are appreciated.
 
-## Background
+## Dotenv pitfalls in brief
 
-Export prefixes are accepted by some loaders and not others. .env files have no single standard for quoting or escaping. Multi-line values need quotes and are often mishandled. Secrets end up in .env files that get committed. Duplicate keys silently override earlier ones. Variable expansion like ${VAR} is loader-specific.
+A leading export keyword works only in certain loaders. Quoting and escaping in .env files follow no agreed standard. Values spanning several lines must be quoted and are frequently handled badly. Credentials often land in committed .env files. A repeated key replaces the earlier value without warning. Each loader treats ${VAR} substitution in its own way.
 
-## Example report
+## Sample findings
 
 ```
 hekob: variable 1: fix - export prefixes are accepted by some loaders and not others
@@ -85,15 +75,21 @@ hekob: variable 2: fix - .env files have no single standard for quoting or escap
 hekob: variable 3: fix - multi-line values need quotes and are often mishandled
 hekob: variable 4: warn - secrets end up in .env files that get committed
 ```
+## Test suite
 
-## Testing
+Each pitfall runs through index.ts and must match a saved report byte for byte. Add both files for any bug you repair.
 
-The test suite feeds each edge case above through the index.ts entry point and compares the report byte for byte with a stored expectation. Add a fixture and an expected report for every bug you fix.
+## Principles
 
-## Design choices
+Ambiguous input is reported instead of being silently interpreted. Problems with the run go to stderr, while results go to stdout. Ordering is fixed to keep output steady.
 
-The parser never guesses silently; it reports ambiguity. Errors go to stderr and findings to stdout. Findings are sorted so output is stable.
+## Releases
 
-## Changelog
+- 0.1.0: the initial version.
 
-- 0.1.0: first release.
+## More reading
+
+- [How to use it](./USAGE.md)
+- [How it is built](./DESIGN.md)
+- [Downloads](https://github.com/fehoz/hekob/releases)
+- [Project wiki](https://github.com/fehoz/hekob/wiki)
